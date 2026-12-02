@@ -1,0 +1,34 @@
+{
+  "name": "@heretic-city/thornkey",
+  "description": "ThornKey: stripped, non-custodial embedded Starknet wallet and MeduWire signer coating (meduwire-coating-thornkey).",
+  "version": "0.1.0",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./heretic": "./src/heretic/constants.ts",
+    "./balances": "./src/heretic/balances.ts",
+    "./paymaster": "./src/heretic/paymaster.ts",
+    "./vault": "./src/vault/vault.ts",
+    "./signer": "./src/signer/signer.ts",
+    "./meduwire": "./src/bridge/meduwire-provider.ts",
+    "./privacy": "./src/optional/privacy.ts",
+    "./staking": "./src/optional/staking.ts"
+  },
+  "scripts": {
+    "check:types": "tsc --noEmit -p tsconfig.json",
+    "test": "node --test ./tests/*.test.ts"
+  },
+  "dependencies": {
+    "@bramble/core": "workspace:*",
+    "@bramble/kms-krusty": "workspace:*",
+    "@bramble/starknet": "workspace:*",
+    "@bramble/transactions": "workspace:*",
+    "@bramble/vault": "workspace:*",
+    "@bramble/wallet-model": "workspace:*",
+    "starknet": "10.8.0"
+  },
+  "optionalDependencies": {
+    "@bramble/privacy": "workspace:*"
+  }
+}

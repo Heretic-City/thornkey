@@ -11,6 +11,7 @@
   ],
   "scripts": {
     "build": "bun run --filter @bramble/extension build",
+    "build:coating": "bun build packages/thornkey/ui/src/coating.ts --outfile dist/thornkey-coating.js --target=browser --format=esm --minify",
     "build:firefox": "bun run --filter @bramble/extension build:firefox",
     "build-for-amo": "node scripts/build-for-amo.ts",
     "build:all": "bun run --filter @bramble/extension build:all",

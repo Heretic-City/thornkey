@@ -1,0 +1,17 @@
+{
+  "name": "@heretic-city/thornkey-ui",
+  "description": "Embeddable Shadow-DOM wallet UI and approval modal for ThornKey (works in www/embed.js and standalone browser extensions).",
+  "version": "0.1.0",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "check:types": "tsc --noEmit -p tsconfig.json",
+    "test": "bun test ./tests"
+  },
+  "dependencies": {
+    "@heretic-city/thornkey": "workspace:*"
+  }
+}

@@ -1,0 +1,78 @@
+name: Build & Publish ThornKey Coating
+
+on:
+  push:
+    branches:
+      - main
+      - thornkey/init
+    paths:
+      - "packages/thornkey/**"
+      - "package.json"
+      - "bun.lock"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-coating:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout ThornKey
+        uses: actions/checkout@v4
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.4.5"
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Typecheck ThornKey packages
+        run: |
+          bun run --cwd packages/thornkey/core check:types
+          bun run --cwd packages/thornkey/loopback check:types
+          bun run --cwd packages/thornkey/ui check:types
+
+      - name: Run ThornKey unit tests
+        run: bun test packages/thornkey/core/tests packages/thornkey/loopback/tests packages/thornkey/ui/tests
+
+      - name: Build browser coating bundle
+        run: bun run build:coating
+
+      - name: Compute SHA-256
+        id: hash
+        run: |
+          SHA256=$(sha256sum dist/thornkey-coating.js | awk '{print $1}')
+          echo "sha256=$SHA256" >> "$GITHUB_OUTPUT"
+          echo "$SHA256  thornkey-coating.js" > dist/thornkey-coating.js.sha256
+
+      - name: Publish rolling coating release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: coating-latest
+          name: ThornKey Coating (Latest)
+          prerelease: true
+          make_latest: "false"
+          files: |
+            dist/thornkey-coating.js
+            dist/thornkey-coating.js.sha256
+
+      - name: Notify MeduWire repo
+        if: ${{ secrets.MEDUWIRE_DISPATCH_TOKEN != '' }}
+        env:
+          GH_TOKEN: ${{ secrets.MEDUWIRE_DISPATCH_TOKEN }}
+          MEDUWIRE_REPO: ${{ vars.MEDUWIRE_REPO || 'Heretic-City/meduwire' }}
+          SHA256: ${{ steps.hash.outputs.sha256 }}
+        run: |
+          ASSET_URL="https://github.com/${{ github.repository }}/releases/download/coating-latest/thornkey-coating.js"
+          curl -fsSL -X POST \
+            -H "Accept: application/vnd.github+json" \
+            -H "Authorization: Bearer ${GH_TOKEN}" \
+            "https://api.github.com/repos/${MEDUWIRE_REPO}/dispatches" \
+            -d "$(jq -n \
+              --arg sha "$SHA256" \
+              --arg url "$ASSET_URL" \
+              --arg commit "${{ github.sha }}" \
+              '{event_type: "thornkey-coating-updated", client_payload: {sha256: $sha, asset_url: $url, commit: $commit}}')"
