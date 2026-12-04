@@ -2,12 +2,16 @@
  * Gasless Paymaster (SNIP-29 / AVNU) & 1-click Heretic City call builders.
  */
 import { WalletError } from "@bramble/core/errors";
-import { fetchBoundedJson, HTTP_BODY_LIMITS, HTTP_REQUEST_TIMEOUT_MS } from "@bramble/core/http-json";
+import {
+  fetchBoundedJson,
+  HTTP_BODY_LIMITS,
+  HTTP_REQUEST_TIMEOUT_MS,
+} from "@bramble/core/http-json";
 import { isRecord } from "@bramble/core/json";
 import { isTypedDataShape } from "@bramble/starknet/typed-data";
 import { createSwapService, type SwapHttp } from "@bramble/transactions/avnu";
 import type { StarkSignature } from "@bramble/wallet-model/signing";
-import { CallData, type Call, cairo } from "starknet";
+import { type Call, CallData, cairo } from "starknet";
 
 export type PaymasterConfig = {
   /** Paymaster JSON-RPC endpoint (e.g. AVNU Mainnet paymaster). */

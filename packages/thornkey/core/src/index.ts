@@ -32,6 +32,7 @@ export {
   type PaymasterExecuteResult,
 } from "./heretic/paymaster";
 export {
+  type DeployAccountResult,
   type ExecuteCallsOptions,
   type ExecuteCallsResult,
   type SignSnip12Options,

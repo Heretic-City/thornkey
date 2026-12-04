@@ -224,9 +224,7 @@ export function mountThornKeyWidget(
   const renderBackup = (state: ThornKeyUiState): HTMLElement => {
     const wrap = el("div");
     wrap.append(el("h3", "tk-title", "Portable Encrypted Backup"));
-    wrap.append(
-      el("p", "tk-sub", "Encrypts your key locally with AES-256-GCM before export."),
-    );
+    wrap.append(el("p", "tk-sub", "Encrypts your key locally with AES-256-GCM before export."));
 
     const form = el("form");
     const passInput = el("input", "tk-input");
@@ -262,11 +260,7 @@ export function mountThornKeyWidget(
     const req = state.pendingApproval?.request;
     wrap.append(el("h3", "tk-title", "Approval Required"));
     wrap.append(
-      el(
-        "p",
-        "tk-sub",
-        `Origin: ${req?.origin ?? "local"} — Action: ${req?.kind ?? "unknown"}`,
-      ),
+      el("p", "tk-sub", `Origin: ${req?.origin ?? "local"} — Action: ${req?.kind ?? "unknown"}`),
     );
     const preview = el(
       "pre",

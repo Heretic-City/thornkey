@@ -27,9 +27,7 @@ export async function getHereticBalances(
   accountAddress: string,
   options: BalanceQueryOptions = {},
 ): Promise<HereticBalances> {
-  const tokens = options.extraTokens
-    ? [...HERETIC_TOKENS, ...options.extraTokens]
-    : HERETIC_TOKENS;
+  const tokens = options.extraTokens ? [...HERETIC_TOKENS, ...options.extraTokens] : HERETIC_TOKENS;
   const results = await getTokenBalances({
     accountAddress,
     isolateTokenFailures: options.isolateTokenFailures ?? true,

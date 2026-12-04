@@ -6,11 +6,7 @@
  */
 import { WalletError } from "@bramble/core/errors";
 import { hasOnlyKnownKeys, isRecord } from "@bramble/core/json";
-import {
-  decryptJson,
-  encryptJson,
-  isEncryptedEnvelope,
-} from "@bramble/vault/encrypted-store";
+import { decryptJson, encryptJson, isEncryptedEnvelope } from "@bramble/vault/encrypted-store";
 import {
   canonicalFelt,
   isStarkFieldElement,
@@ -58,9 +54,7 @@ export type ThornKeyVaultOptions = {
 
 const assertPassphrase = (passphrase: string): void => {
   if (!isVaultPassphrase(passphrase)) {
-    throw new WalletError(
-      `Passphrase must be at least ${MIN_VAULT_PASSPHRASE_LENGTH} characters`,
-    );
+    throw new WalletError(`Passphrase must be at least ${MIN_VAULT_PASSPHRASE_LENGTH} characters`);
   }
 };
 

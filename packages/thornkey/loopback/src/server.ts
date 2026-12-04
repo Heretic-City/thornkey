@@ -126,6 +126,53 @@ export function createCliApprovalPrompt(): MeduWireApprovalHandler {
   };
 }
 
+const dispatchRpcMethod = async (
+  method: string,
+  params: unknown,
+  options: LoopbackServerOptions,
+): Promise<{ readonly result: unknown } | { readonly code: number; readonly message: string }> => {
+  switch (method) {
+    case "thornkey_getAddress":
+      return { result: await options.signer.getAddress() };
+    case "thornkey_getBalances":
+      return { result: await options.signer.getBalances() };
+    case "thornkey_signSnip12": {
+      const p = params as { readonly typedData?: unknown; readonly chainId?: string } | undefined;
+      if (!p || p.typedData === undefined) {
+        return { code: -32602, message: "Missing params.typedData" };
+      }
+      await approveOrThrow(options.onApproval, {
+        kind: "signSnip12",
+        origin: "loopback",
+        typedData: p.typedData,
+      });
+      return {
+        result: await options.signer.signSnip12(
+          p.typedData,
+          p.chainId !== undefined ? { chainId: p.chainId } : undefined,
+        ),
+      };
+    }
+    case "thornkey_executeCalls": {
+      const p = params as
+        | { readonly calls?: readonly Call[]; readonly options?: ExecuteCallsOptions }
+        | undefined;
+      if (!p || !Array.isArray(p.calls) || p.calls.length === 0) {
+        return { code: -32602, message: "Missing params.calls" };
+      }
+      await approveOrThrow(options.onApproval, {
+        calls: p.calls,
+        kind: "executeCalls",
+        ...(p.options !== undefined ? { options: p.options } : {}),
+        origin: "loopback",
+      });
+      return { result: await options.signer.executeCalls(p.calls, p.options) };
+    }
+    default:
+      return { code: -32601, message: `Method not found: ${method}` };
+  }
+};
+
 /**
  * Starts the `127.0.0.1` JSON-RPC/HTTP signing bridge.
  */
@@ -147,7 +194,12 @@ export async function startLoopbackServer(
     }
 
     const authHeader = req.headers["authorization"];
-    if (!constantTimeTokenMatch(typeof authHeader === "string" ? authHeader : undefined, expectedHeader)) {
+    if (
+      !constantTimeTokenMatch(
+        typeof authHeader === "string" ? authHeader : undefined,
+        expectedHeader,
+      )
+    ) {
       writeJson(res, 401, { error: "Unauthorized" });
       return;
     }
@@ -161,13 +213,7 @@ export async function startLoopbackServer(
       }
       body = parsed as JsonRpcRequest;
     } catch (error) {
-      rpcError(
-        res,
-        null,
-        -32700,
-        error instanceof Error ? error.message : "Parse error",
-        400,
-      );
+      rpcError(res, null, -32700, error instanceof Error ? error.message : "Parse error", 400);
       return;
     }
 
@@ -178,57 +224,12 @@ export async function startLoopbackServer(
     }
 
     try {
-      let result: unknown;
-      switch (body.method) {
-        case "thornkey_getAddress": {
-          result = await options.signer.getAddress();
-          break;
-        }
-        case "thornkey_getBalances": {
-          result = await options.signer.getBalances();
-          break;
-        }
-        case "thornkey_signSnip12": {
-          const params = body.params as { readonly typedData?: unknown; readonly chainId?: string } | undefined;
-          if (!params || params.typedData === undefined) {
-            rpcError(res, id, -32602, "Missing params.typedData");
-            return;
-          }
-          await approveOrThrow(options.onApproval, {
-            kind: "signSnip12",
-            origin: "loopback",
-            typedData: params.typedData,
-          });
-          result = await options.signer.signSnip12(
-            params.typedData,
-            params.chainId !== undefined ? { chainId: params.chainId } : undefined,
-          );
-          break;
-        }
-        case "thornkey_executeCalls": {
-          const params = body.params as
-            | { readonly calls?: readonly Call[]; readonly options?: ExecuteCallsOptions }
-            | undefined;
-          if (!params || !Array.isArray(params.calls) || params.calls.length === 0) {
-            rpcError(res, id, -32602, "Missing params.calls");
-            return;
-          }
-          await approveOrThrow(options.onApproval, {
-            calls: params.calls,
-            kind: "executeCalls",
-            ...(params.options !== undefined ? { options: params.options } : {}),
-            origin: "loopback",
-          });
-          result = await options.signer.executeCalls(params.calls, params.options);
-          break;
-        }
-        default: {
-          rpcError(res, id, -32601, `Method not found: ${body.method}`);
-          return;
-        }
+      const outcome = await dispatchRpcMethod(body.method, body.params, options);
+      if ("code" in outcome) {
+        rpcError(res, id, outcome.code, outcome.message);
+        return;
       }
-
-      writeJson(res, 200, { id, jsonrpc: "2.0", result });
+      writeJson(res, 200, { id, jsonrpc: "2.0", result: outcome.result });
     } catch (error) {
       rpcError(res, id, -32000, error instanceof Error ? error.message : "Internal error");
     }

@@ -114,7 +114,7 @@ describe("@heretic-city/thornkey", () => {
     const typedData = sampleSnip12Rev1Auth("SN_MAIN");
 
     const seenMethods: string[] = [];
-    const mockFetch: typeof fetch = async (_url, init) => {
+    const mockFetch = (async (_url: RequestInfo | URL, init?: RequestInit) => {
       const payload = JSON.parse(String(init?.body)) as { method: string };
       seenMethods.push(payload.method);
       if (payload.method === "paymaster_buildTransaction") {
@@ -138,7 +138,7 @@ describe("@heretic-city/thornkey", () => {
         }),
         { status: 200 },
       );
-    };
+    }) as typeof fetch;
 
     const calls = buildApproveAndCall({
       amount: 1000n,
@@ -161,10 +161,7 @@ describe("@heretic-city/thornkey", () => {
 
     assert.equal(res.sponsored, true);
     assert.equal(res.transactionHash, "0xdeadbeef");
-    assert.deepEqual(seenMethods, [
-      "paymaster_buildTransaction",
-      "paymaster_executeTransaction",
-    ]);
+    assert.deepEqual(seenMethods, ["paymaster_buildTransaction", "paymaster_executeTransaction"]);
   });
 
   it("exposes meduwire-coating-thornkey provider with approval gating", async () => {

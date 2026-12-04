@@ -6,8 +6,12 @@ import { WalletError } from "@bramble/core/errors";
 import { verifyStarkSignature } from "@bramble/starknet/signature-verify";
 import { typedDataHashForChain } from "@bramble/starknet/typed-data";
 import type { StarkSignature } from "@bramble/wallet-model/signing";
-import { Account, CallData, RpcProvider, Signer, type Call } from "starknet";
-import { getHereticBalances, type BalanceQueryOptions, type HereticBalances } from "../heretic/balances";
+import { Account, type Call, CallData, RpcProvider, Signer } from "starknet";
+import {
+  type BalanceQueryOptions,
+  getHereticBalances,
+  type HereticBalances,
+} from "../heretic/balances";
 import { SN_MAIN_CHAIN_ID, THORNKEY_MAINNET_RPC_URLS } from "../heretic/constants";
 import { executeWithPaymaster, type PaymasterConfig } from "../heretic/paymaster";
 import type { ThornKeyVault } from "../vault/vault";
@@ -19,6 +23,12 @@ export type ExecuteCallsOptions = {
 export type ExecuteCallsResult = {
   readonly transactionHash: string;
   readonly sponsored: boolean;
+};
+
+export type DeployAccountResult = {
+  readonly transactionHash: string;
+  readonly contractAddress: string;
+  readonly alreadyDeployed: boolean;
 };
 
 export type SignSnip12Options = {
@@ -132,6 +142,15 @@ export class ThornKeySigner {
     }
 
     const provider = new RpcProvider({ nodeUrl: this.#rpcUrls[0] });
+    const account = this.#createAccount(address, provider);
+    const tx = await account.execute([...calls]);
+    return {
+      sponsored: false,
+      transactionHash: tx.transaction_hash,
+    };
+  }
+
+  #createAccount(address: string, provider: RpcProvider): Account {
     const vaultSigner = new (class extends Signer {
       readonly #signHash: (hash: string) => Promise<StarkSignature>;
       constructor(signHash: (hash: string) => Promise<StarkSignature>) {
@@ -147,15 +166,58 @@ export class ThornKeySigner {
       }
     })((hash) => this.#vault.signHash(hash));
 
-    const account = new Account({
+    return new Account({
       address,
       provider,
       signer: vaultSigner,
     });
-    const tx = await account.execute([...calls]);
+  }
+
+  /**
+   * Returns `true` if the active counterfactual Starknet account is deployed on-chain.
+   */
+  async isDeployed(): Promise<boolean> {
+    const address = await this.getAddress();
+    const provider = new RpcProvider({ nodeUrl: this.#rpcUrls[0] });
+    try {
+      await provider.getClassHashAt(address, "latest");
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  /**
+   * Deploys the counterfactual OpenZeppelin Starknet account on-chain using its
+   * pre-funded STRK/ETH balance (`DEPLOY_ACCOUNT`).
+   */
+  async deployAccount(
+    options: { readonly waitForAcceptance?: boolean } = {},
+  ): Promise<DeployAccountResult> {
+    const meta = this.#vault.getAccountMetadata();
+    if (await this.isDeployed()) {
+      return {
+        alreadyDeployed: true,
+        contractAddress: meta.address,
+        transactionHash: "",
+      };
+    }
+
+    const provider = new RpcProvider({ nodeUrl: this.#rpcUrls[0] });
+    const account = this.#createAccount(meta.address, provider);
+    const res = await account.deployAccount({
+      addressSalt: meta.publicKeyX,
+      classHash: meta.classHash,
+      constructorCalldata: CallData.compile({ publicKey: meta.publicKeyX }),
+      contractAddress: meta.address,
+    });
+    if (options.waitForAcceptance) {
+      await provider.waitForTransaction(res.transaction_hash);
+    }
     return {
-      sponsored: false,
-      transactionHash: tx.transaction_hash,
+      alreadyDeployed: false,
+      contractAddress: res.contract_address,
+      transactionHash: res.transaction_hash,
     };
   }
 

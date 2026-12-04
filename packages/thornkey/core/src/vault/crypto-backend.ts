@@ -57,11 +57,7 @@ export function createKrustyBackend(krustyModule: unknown): ThornKeyCryptoBacken
       const publicKeyX = toCanonicalHex(ec.starkCurve.getStarkKey(canonical));
       return { privateKey: canonical, publicKeyX };
     },
-    deriveOzAccountAddress: async (
-      publicKeyX,
-      classHash = DEFAULT_OZ_ACCOUNT_CLASS_HASH,
-      salt,
-    ) => {
+    deriveOzAccountAddress: async (publicKeyX, classHash = DEFAULT_OZ_ACCOUNT_CLASS_HASH, salt) => {
       const address = await kms.deriveOzAccountAddress(publicKeyX, classHash, salt);
       return toCanonicalHex(address);
     },
@@ -90,11 +86,7 @@ export function createPureTsBackend(): ThornKeyCryptoBackend {
       const publicKeyX = toCanonicalHex(ec.starkCurve.getStarkKey(canonical));
       return { privateKey: canonical, publicKeyX };
     },
-    deriveOzAccountAddress: async (
-      publicKeyX,
-      classHash = DEFAULT_OZ_ACCOUNT_CLASS_HASH,
-      salt,
-    ) => {
+    deriveOzAccountAddress: async (publicKeyX, classHash = DEFAULT_OZ_ACCOUNT_CLASS_HASH, salt) => {
       const pk = toCanonicalHex(publicKeyX);
       const constructorCalldata = CallData.compile({ publicKey: pk });
       const address = hash.calculateContractAddressFromHash(
