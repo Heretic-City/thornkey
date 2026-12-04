@@ -1,3 +1,4 @@
+/** Unit tests for @heretic-city/thornkey-ui controller and approval flow. */
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { createMeduWireProvider, ThornKeySigner, ThornKeyVault } from "@heretic-city/thornkey";

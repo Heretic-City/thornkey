@@ -1,3 +1,4 @@
+/** Public entrypoint for @heretic-city/thornkey-ui. */
 export {
   type PendingApproval,
   ThornKeyUiController,

@@ -1,3 +1,4 @@
+/** Unit tests for @heretic-city/thornkey core, vault, SNIP-12, Paymaster, and MeduWire provider. */
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {

@@ -4,7 +4,6 @@ on:
   push:
     branches:
       - main
-      - thornkey/init
     paths:
       - "packages/thornkey/**"
       - "package.json"
