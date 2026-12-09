@@ -48,7 +48,7 @@ jobs:
           echo "$SHA256  thornkey-coating.js" > dist/thornkey-coating.js.sha256
 
       - name: Publish rolling coating release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: coating-latest
           name: ThornKey Coating (Latest)
