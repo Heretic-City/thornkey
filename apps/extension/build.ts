@@ -12,7 +12,7 @@
  *
  * See `./firefox-manifest.ts` for what the Gecko target changes, and why.
  */
-import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { cp, mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { type BuildTarget, nameLimit, outputDirectory, requestedTargets } from "./build-target";
 import { shipsSandboxedRenderer, toFirefoxManifest } from "./firefox-manifest";
@@ -51,6 +51,16 @@ const ledgerBufferBoundary: Bun.BunPlugin = {
         loader: "js",
       };
     });
+  },
+};
+
+const externalRuntimeAssets: Bun.BunPlugin = {
+  name: "external-runtime-assets",
+  setup(builder) {
+    builder.onResolve(
+      { filter: /^\/(?:dependencies\/krusty-kms\/krusty_kms_wasm\.js|vendor\/starknet-privacy\/sdk\/starknet-sdk\.min\.js)$/ },
+      (args) => ({ path: args.path, external: true }),
+    );
   },
 };
 
@@ -124,6 +134,7 @@ const emit = async (target: BuildTarget): Promise<void> => {
       format: "esm",
       minify: true,
       outdir: join(outdir, "background"),
+      plugins: [externalRuntimeAssets],
       target: "browser",
     }),
   );
@@ -223,6 +234,30 @@ const emit = async (target: BuildTarget): Promise<void> => {
   await cp(join(publicRoot, "_locales"), join(outdir, "_locales"), { recursive: true });
   await cp(join(publicRoot, "icons"), join(outdir, "icons"), { recursive: true });
   await cp(join(publicRoot, "brand"), join(outdir, "brand"), { recursive: true });
+  const exists = async (p: string): Promise<boolean> => {
+    try {
+      await stat(p);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+  const publicCoatings = join(publicRoot, "coatings");
+  if (await exists(publicCoatings)) {
+    await cp(publicCoatings, join(outdir, "coatings"), { recursive: true });
+  } else {
+    const antiGravityWww = join(repositoryRoot, "../AntiGravity/www");
+    if (await exists(join(antiGravityWww, "embed.js"))) {
+      const mwOut = join(outdir, "coatings/meduwire");
+      await mkdir(join(mwOut, "coatings"), { recursive: true });
+      await cp(join(antiGravityWww, "embed.js"), join(mwOut, "embed.js"));
+      await cp(join(antiGravityWww, "wasm"), join(mwOut, "wasm"), { recursive: true });
+      await cp(
+        join(antiGravityWww, "coatings/sweepstakes.js"),
+        join(mwOut, "coatings/sweepstakes.js"),
+      );
+    }
+  }
   if (shipsSandboxedRenderer(target)) {
     await mkdir(join(outdir, "sandbox"), { recursive: true });
     await cp(join(publicRoot, "sandbox/render.html"), join(outdir, "sandbox/render.html"));

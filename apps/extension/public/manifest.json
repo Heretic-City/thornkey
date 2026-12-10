@@ -1,6 +1,6 @@
 {
   "manifest_version": 3,
-  "name": "Bramble: Starknet Wallet",
+  "name": "ThornKey: Wallet & MeduWire",
   "version": "0.10.12",
   "description": "__MSG_extensionDescription__",
   "default_locale": "en",

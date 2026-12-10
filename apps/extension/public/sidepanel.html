@@ -3,10 +3,114 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Bramble</title>
+    <title>ThornKey — Wallet &amp; MeduWire</title>
+    <style>
+      html, body {
+        margin: 0;
+        padding: 0;
+        height: 100%;
+        background: #0d0f14;
+        color: #e6e9ef;
+        font-family: system-ui, -apple-system, sans-serif;
+        display: flex;
+        flex-direction: column;
+      }
+      .tk-shell-nav {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        padding: 6px 8px;
+        background: #141821;
+        border-bottom: 1px solid #242a38;
+        flex-shrink: 0;
+      }
+      .tk-tab-btn {
+        background: transparent;
+        color: #9aa4b2;
+        border: 1px solid transparent;
+        border-radius: 6px;
+        padding: 4px 10px;
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .tk-tab-btn.active {
+        background: #1f2636;
+        color: #ffffff;
+        border-color: #36415a;
+      }
+      .tk-tab-panel {
+        flex: 1;
+        min-height: 0;
+        display: none;
+        overflow: auto;
+      }
+      .tk-tab-panel.active {
+        display: flex;
+        flex-direction: column;
+      }
+      #app {
+        flex: 1;
+        min-height: 0;
+      }
+      #gos-frame {
+        width: 100%;
+        flex: 1;
+        border: 0;
+        background: #0d0f14;
+      }
+      .gos-toolbar {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 8px;
+        background: #141821;
+        border-bottom: 1px solid #242a38;
+        font-size: 12px;
+      }
+      .gos-toolbar input {
+        flex: 1;
+        min-width: 0;
+        background: #0d0f14;
+        color: #e6e9ef;
+        border: 1px solid #2b3345;
+        border-radius: 4px;
+        padding: 4px 6px;
+        font-size: 11px;
+      }
+      .gos-toolbar button {
+        background: #2b59ff;
+        color: #fff;
+        border: 0;
+        border-radius: 4px;
+        padding: 4px 8px;
+        font-size: 11px;
+        cursor: pointer;
+      }
+    </style>
   </head>
   <body>
-    <main id="app"></main>
+    <nav class="tk-shell-nav" aria-label="ThornKey Coatings">
+      <button type="button" class="tk-tab-btn active" data-tab="wallet">🔑 Wallet</button>
+      <button type="button" class="tk-tab-btn" data-tab="meduwire">💬 MeduWire</button>
+      <button type="button" class="tk-tab-btn" data-tab="gos">🎲 Game of Shai</button>
+    </nav>
+    <section id="tab-wallet" class="tk-tab-panel active">
+      <main id="app"></main>
+    </section>
+    <section id="tab-meduwire" class="tk-tab-panel"></section>
+    <section id="tab-gos" class="tk-tab-panel">
+      <div style="padding: 16px; display: flex; flex-direction: column; gap: 10px;">
+        <div style="font-size: 14px; font-weight: 700;">🎲 Sweepstakes · Game of Shai</div>
+        <div style="font-size: 12px; color: #9aa4b2; line-height: 1.4;">
+          Launch the hosted WebGL Game of Shai experience in a browser tab while keeping your ThornKey wallet &amp; MeduWire side panel open beside it.
+        </div>
+        <div class="gos-toolbar" style="border: 1px solid #242a38; border-radius: 6px;">
+          <input id="gos-url-input" type="url" placeholder="https://shai.heretic.city" />
+          <button id="gos-load-btn" type="button">Play GoS ↗</button>
+        </div>
+      </div>
+    </section>
     <script type="module" src="./sidepanel/index.js"></script>
   </body>
 </html>
